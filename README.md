@@ -52,3 +52,8 @@ Para esta entrega, modifiqué la clase principal `MainActivity.kt` para auditar 
 ## Avance Semana 16: Estado de pantalla con ViewModel
 - **Gestión de Estado:** Se implementó la clase `IncidenciaViewModel` (heredando de `ViewModel`) para separar la lógica de estado de la interfaz gráfica.
 - **Persistencia de Datos:** Se trasladaron las variables del formulario (`titulo` y `prioridad`) hacia el contenedor de estado. Los eventos de la interfaz, como la entrada de texto y la selección táctil, se conectaron a las funciones del ViewModel, logrando que la información sobreviva a los cambios de configuración (rotación de pantalla) sin perder los datos ingresados.
+
+## Avance Semana 18: Persistencia Local con Room (Integración Final)
+- **Modelado de Datos:** Se implementó la entidad `Incidencia`, la interfaz `IncidenciaDao` (con operaciones de inserción y consulta reactiva con `Flow`) y la base de datos `AppDatabase` bajo una instancia única con `Room.databaseBuilder`.
+- **Integración Reactiva:** Se conectó `IncidenciaViewModel` con Room ejecutando el guardado de registros mediante corrutinas (`viewModelScope.launch`) y observando la lista persistida en Jetpack Compose con `collectAsState`.
+- **Verificación de Persistencia:** Comprobado en emulador cerrando por completo la aplicación y reabriéndola, confirmando la recuperación íntegra de las incidencias almacenadas.

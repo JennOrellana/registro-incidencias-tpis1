@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,11 +41,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel // Importación agregada
+import androidx.lifecycle.viewmodel.compose.viewModel
 import sv.edu.utec.etps1.registroincidencias.ui.theme.RegistroIncidenciasTheme
 import kotlin.math.sqrt
 
-// ACTIVIDAD EVALUADA: INSTRUMENTACIÓN DEL CICLO DE VÍA CON LOGCAT - SEMANA 14
 class MainActivity : ComponentActivity() {
 
     private val tag = "TPIS1_LIFECYCLE"
@@ -86,10 +88,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
     val context = LocalContext.current
-
-    // Variables de estado locales que NO están en el ViewModel
-    var descripcion by remember { mutableStateOf("") }
-    var mensaje by remember { mutableStateOf("Aún no hay reporte creado") }
+    val listaIncidencias by vm.incidencias.collectAsState(initial = emptyList())
 
     // Variables de estado del sensor (Semana 11)
     val sensorService = remember { context.getSystemService(Context.SENSOR_SERVICE) }
@@ -97,7 +96,12 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
     val acelerometro = remember { sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
 
     var sensorDisponible by remember { mutableStateOf(acelerometro != null) }
-    var mensajeSensor by remember { mutableStateOf(if (acelerometro != null) "Sensor listo. Agita suavemente para limpiar el formulario." else "Acelerómetro no disponible en este entorno.") }
+    var mensajeSensor by remember {
+        mutableStateOf(
+            if (acelerometro != null) "Sensor listo. Agita suavemente para limpiar el formulario."
+            else "Acelerómetro no disponible en este entorno."
+        )
+    }
 
     if (sensorManager != null && acelerometro != null) {
         DisposableEffect(acelerometro) {
@@ -118,15 +122,14 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
                         val y = event.values[1]
                         val z = event.values[2]
 
-                        val velocidad = sqrt((x - ultimaX) * (x - ultimaX) + (y - ultimaY) * (y - ultimaY) + (z - ultimaZ) * (z - ultimaZ)) / diferenciaTiempo * 10000
+                        val velocidad = sqrt(
+                            (x - ultimaX) * (x - ultimaX) +
+                                    (y - ultimaY) * (y - ultimaY) +
+                                    (z - ultimaZ) * (z - ultimaZ)
+                        ) / diferenciaTiempo * 10000
 
                         if (velocidad > UMBRAL_AGITACION) {
-                            // Gesto de agitación detectado: Restablecer interfaz de forma reactiva
-                            //   vm.actualizarTitulo("") // Actualiza mediante ViewModel
-                            //  descripcion = ""
-                            //  vm.actualizarPrioridad("Ninguna") // Actualiza mediante ViewModel
-                            // mensaje = "Aún no hay reporte creado"
-                            // mensajeSensor = "¡Formulario restablecido mediante el acelerómetro!"
+                            // Desactivado temporalmente para pruebas en emulador
                         }
                         ultimaX = x
                         ultimaY = y
@@ -148,6 +151,7 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         Text(
@@ -159,11 +163,11 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
             style = MaterialTheme.typography.bodyMedium
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
-            value = vm.titulo, // Conectado al ViewModel
-            onValueChange = { vm.actualizarTitulo(it) }, // Conectado al ViewModel
+            value = vm.titulo,
+            onValueChange = { vm.actualizarTitulo(it) },
             label = { Text("Título de incidencia") },
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(
@@ -175,16 +179,16 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
-            value = descripcion,
-            onValueChange = { descripcion = it },
+            value = vm.descripcion,
+            onValueChange = { vm.actualizarDescripcion(it) },
             label = { Text("Descripción") },
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Seleccione la Prioridad (Interacción Táctil):",
+            text = "Seleccione la Prioridad:",
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -201,7 +205,11 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
                     containerColor = if (vm.prioridad == "Alta") Color(0xFFFADBD8) else MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Text(text = "🔴 Alta", modifier = Modifier.padding(12.dp).align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "🔴 Alta",
+                    modifier = Modifier.padding(12.dp).align(Alignment.CenterHorizontally),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
 
             Card(
@@ -212,7 +220,11 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
                     containerColor = if (vm.prioridad == "Media") Color(0xFFFCF3CF) else MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Text(text = "🟡 Media", modifier = Modifier.padding(12.dp).align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "🟡 Media",
+                    modifier = Modifier.padding(12.dp).align(Alignment.CenterHorizontally),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
 
             Card(
@@ -223,32 +235,72 @@ fun RegistroIncidenciasApp(vm: IncidenciaViewModel = viewModel()) {
                     containerColor = if (vm.prioridad == "Baja") Color(0xFFD5F5E3) else MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Text(text = "🟢 Baja", modifier = Modifier.padding(12.dp).align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "🟢 Baja",
+                    modifier = Modifier.padding(12.dp).align(Alignment.CenterHorizontally),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
-            onClick = { mensaje = "Reporte preparado: ${vm.titulo} [Prioridad: ${vm.prioridad}]" },
+            onClick = { vm.guardarIncidencia() },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Crear reporte")
+            Text("Guardar incidencia")
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Estado del Reporte:",
+            text = vm.mensaje,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // LISTA DE INCIDENCIAS PERSISTIDAS EN ROOM (SEMANA 18)
+        Text(
+            text = "Incidencias Guardadas (${listaIncidencias.size}):",
             style = MaterialTheme.typography.titleMedium
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = "Prioridad seleccionada en pantalla: ${vm.prioridad}\n$mensaje",
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(modifier = Modifier.height(24.dp))
+        if (listaIncidencias.isEmpty()) {
+            Text(
+                text = "No hay incidencias registradas todavía.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            listaIncidencias.forEach { incidencia ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "#${incidencia.id} - ${incidencia.titulo} [${incidencia.prioridad}]",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        if (incidencia.descripcion.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = incidencia.descripcion,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         Card(
             colors = CardDefaults.cardColors(
