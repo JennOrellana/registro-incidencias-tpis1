@@ -57,3 +57,34 @@ Para esta entrega, modifiqué la clase principal `MainActivity.kt` para auditar 
 - **Modelado de Datos:** Se implementó la entidad `Incidencia`, la interfaz `IncidenciaDao` (con operaciones de inserción y consulta reactiva con `Flow`) y la base de datos `AppDatabase` bajo una instancia única con `Room.databaseBuilder`.
 - **Integración Reactiva:** Se conectó `IncidenciaViewModel` con Room ejecutando el guardado de registros mediante corrutinas (`viewModelScope.launch`) y observando la lista persistida en Jetpack Compose con `collectAsState`.
 - **Verificación de Persistencia:** Comprobado en emulador cerrando por completo la aplicación y reabriéndola, confirmando la recuperación íntegra de las incidencias almacenadas.
+
+# RegistroIncidencias
+
+Aplicación móvil desarrollada en Android con Kotlin y Jetpack Compose para el registro y seguimiento local de incidencias técnicas en las instalaciones de la Universidad Tecnológica de El Salvador (UTEC).
+
+## Propósito
+Facilitar un canal rápido y ordenado para que los usuarios reporten fallos técnicos (como problemas en proyectores, red o equipo de aula), asegurando que la información no se pierda ante cambios de orientación de pantalla ni al cerrar la aplicación.
+
+## Funcionalidades principales
+- **Registro de incidencias:** Formulario interactivo para ingresar título, descripción y nivel de prioridad (Alta, Media o Baja).
+- **Validación básica:** Verifica que el campo de título no esté vacío antes de permitir el guardado y muestra retroalimentación en pantalla.
+- **Manejo de estado con ViewModel:** Conserva los datos ingresados ante cambios de configuración (como la rotación de pantalla) mediante `IncidenciaViewModel`.
+- **Persistencia local con Room (SQLite):** Almacena las incidencias en una base de datos local (`incidencias_db`) de forma asíncrona usando corrutinas (`viewModelScope.launch`).
+- **Listado reactivo:** Recupera y muestra automáticamente las incidencias guardadas ordenadas por ID descendente mediante `Flow` y `collectAsState`, manteniendo los registros disponibles tras cerrar y reabrir la app.
+- **Monitoreo de ciclo de vida y sensores:** Registro de eventos del ciclo de vida en Logcat e integración base del sensor acelerómetro.
+
+## Tecnologías y arquitectura
+- **Lenguaje:** Kotlin
+- **Interfaz de usuario:** Jetpack Compose + Material 3
+- **Arquitectura:** Separación de capas UI (`MainActivity`) → Estado (`IncidenciaViewModel`) → Persistencia (`IncidenciaDao` / `AppDatabase` con Room 2.x y KSP)
+- **Asincronía:** Corrutinas de Kotlin y `Flow`
+
+## Estructura principal del proyecto
+- `MainActivity.kt`: Interfaz gráfica en Compose, manejo del formulario, visualización de la lista de incidencias y lectura del sensor.
+- `IncidenciaViewModel.kt`: Gestión del estado de la pantalla, validaciones y comunicación con el DAO mediante corrutinas.
+- `IncidenciaDatabase.kt`: Definición de la entidad `Incidencia`, el acceso a datos `IncidenciaDao` y la instancia única de `AppDatabase`.
+
+## Instrucciones de ejecución
+1. Clona este repositorio:
+   ```bash
+   git clone <https://github.com/JennOrellana/registro-incidencias-tpis1>
